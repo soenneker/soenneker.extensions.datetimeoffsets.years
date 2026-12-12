@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Diagnostics.Contracts;
 using System.Runtime.CompilerServices;
-using Soenneker.Enums.UnitOfTime;
 
 namespace Soenneker.Extensions.DateTimeOffsets.Years;
 
@@ -34,12 +33,11 @@ public static class DateTimeOffsetsYearsExtension
     /// </returns>
     /// <remarks>
     /// No time-zone conversion is performed; the offset is preserved.
-    /// This delegates to <c>Trim(UnitOfTime.Year)</c>, so the exact trimming semantics depend on your <c>Trim</c> implementation.
     /// </remarks>
     [Pure]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static DateTimeOffset ToStartOfYear(this DateTimeOffset dateTimeOffset) =>
-        dateTimeOffset.Trim(UnitOfTime.Year);
+        new DateTimeOffset(dateTimeOffset.Year, 1, 1, 0, 0, 0, dateTimeOffset.Offset);
 
     /// <summary>
     /// Returns the end of the year containing <paramref name="dateTimeOffset"/>.
