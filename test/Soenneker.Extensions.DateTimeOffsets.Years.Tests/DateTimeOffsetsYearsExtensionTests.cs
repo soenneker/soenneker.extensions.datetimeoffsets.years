@@ -249,4 +249,12 @@ public sealed class DateTimeOffsetsYearsExtensionTests : UnitTest
         nextStart.Should().Be(new DateTimeOffset(2011, 12, 31, 10, 0, 0, TimeSpan.Zero));
         instant.ToEndOfTzYear(apia).AddTicks(1).Should().Be(nextStart);
     }
+
+    [Test]
+    public void Earliest_local_year_clamps_a_boundary_before_the_UTC_epoch()
+    {
+        var east = TimeZoneInfo.CreateCustomTimeZone("East", TimeSpan.FromHours(1), "East", "East");
+        DateTimeOffset.MinValue.ToStartOfTzYear(east).Should().Be(DateTimeOffset.MinValue);
+        DateTimeOffset.MinValue.ToEndOfPreviousTzYear(east).Should().Be(DateTimeOffset.MinValue);
+    }
 }

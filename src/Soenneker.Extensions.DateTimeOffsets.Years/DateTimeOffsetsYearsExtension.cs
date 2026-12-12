@@ -324,25 +324,12 @@ public static class DateTimeOffsetsYearsExtension
         while (tz.IsInvalidTime(localBoundary))
             localBoundary = localBoundary.AddMinutes(1);
 
-        // If ambiguous (overlap), choose the earlier occurrence.
-        if (tz.IsAmbiguousTime(localBoundary))
-        {
-            TimeSpan[] offsets = tz.GetAmbiguousTimeOffsets(localBoundary);
+        if (!tz.IsAmbiguousTime(localBoundary))
+            return TimeZoneInfo.ConvertTimeToUtc(localBoundary, tz);
 
-            // Earlier occurrence corresponds to the larger offset (e.g., -04:00 is earlier than -05:00).
-            TimeSpan chosen;
-            if (offsets.Length == 2)
-                chosen = offsets[0] >= offsets[1] ? offsets[0] : offsets[1];
-            else if (offsets.Length == 1)
-                chosen = offsets[0];
-            else
-                chosen = tz.GetUtcOffset(localBoundary);
-
-            return new DateTimeOffset(localBoundary, chosen).UtcDateTime;
-        }
-
-        // Non-ambiguous, valid time: map via offset.
-        TimeSpan offset = tz.GetUtcOffset(localBoundary);
-        return new DateTimeOffset(localBoundary, offset).UtcDateTime;
+        // The larger offset selects the earlier occurrence. Clamp at the first representable UTC tick.
+        TimeSpan[] offsets = tz.GetAmbiguousTimeOffsets(localBoundary);
+        long ticks = localBoundary.Ticks - Math.Max(offsets[0].Ticks, offsets[1].Ticks);
+        return new DateTime(Math.Max(0L, ticks), DateTimeKind.Utc);
     }
 }
