@@ -36,7 +36,7 @@ Previous and next boundaries are available through `ToStartOfPreviousYear()`, `T
 Use the `Tz` methods when the input represents an instant and the supplied time zone determines its local year. Results are UTC `DateTimeOffset` values with a zero offset.
 
 ```csharp
-TimeZoneInfo eastern = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
+TimeZoneInfo eastern = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
 var instant = new DateTimeOffset(2024, 6, 15, 12, 30, 0, TimeSpan.Zero);
 
 DateTimeOffset startUtc = instant.ToStartOfTzYear(eastern);
