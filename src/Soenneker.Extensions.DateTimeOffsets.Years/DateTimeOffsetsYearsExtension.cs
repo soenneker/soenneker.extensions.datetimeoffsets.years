@@ -249,7 +249,8 @@ public static class DateTimeOffsetsYearsExtension
         if (tz is null)
             throw new ArgumentNullException(nameof(tz));
 
-        DateTime local = TimeZoneInfo.ConvertTimeFromUtc(utcInstant.UtcDateTime, tz);
+        bool utc = ReferenceEquals(tz, TimeZoneInfo.Utc);
+        DateTime local = utc ? utcInstant.UtcDateTime : TimeZoneInfo.ConvertTimeFromUtc(utcInstant.UtcDateTime, tz);
         int targetYear = local.Year + yearOffset;
 
         if (targetYear < 1)
@@ -259,6 +260,9 @@ public static class DateTimeOffsetsYearsExtension
             return DateTimeOffset.MaxValue;
 
         var localStart = new DateTime(targetYear, 1, 1, 0, 0, 0, DateTimeKind.Unspecified);
+        if (utc)
+            return new DateTimeOffset(localStart, TimeSpan.Zero);
+
         DateTime utcStart = ConvertLocalBoundaryToUtc(localStart, tz);
         return new DateTimeOffset(utcStart, TimeSpan.Zero);
     }
