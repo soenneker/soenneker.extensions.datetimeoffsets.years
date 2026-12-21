@@ -315,6 +315,20 @@ public static class DateTimeOffsetsYearsExtension
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static DateTime ConvertLocalBoundaryToUtc(DateTime localBoundary, TimeZoneInfo tz)
     {
+        if (ReferenceEquals(_lastBoundary.Zone, tz) && _lastBoundary.Local == localBoundary)
+            return _lastBoundary.Utc;
+
+        DateTime resolved = ResolveUncached(localBoundary, tz);
+        _lastBoundary = (tz, localBoundary, resolved);
+        return resolved;
+    }
+
+    // Only the most recent successful conversion is retained on each thread.
+    [System.ThreadStatic]
+    private static (TimeZoneInfo? Zone, DateTime Local, DateTime Utc) _lastBoundary;
+
+    private static DateTime ResolveUncached(DateTime localBoundary, TimeZoneInfo tz)
+    {
         // Extremely rare for a year boundary, but possible for custom zones:
         // If invalid (gap), move forward to first valid minute.
         while (tz.IsInvalidTime(localBoundary))
