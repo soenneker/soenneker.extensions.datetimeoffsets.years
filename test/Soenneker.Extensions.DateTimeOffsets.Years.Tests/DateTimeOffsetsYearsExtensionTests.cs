@@ -257,4 +257,16 @@ public sealed class DateTimeOffsetsYearsExtensionTests : UnitTest
         DateTimeOffset.MinValue.ToStartOfTzYear(east).Should().Be(DateTimeOffset.MinValue);
         DateTimeOffset.MinValue.ToEndOfPreviousTzYear(east).Should().Be(DateTimeOffset.MinValue);
     }
+
+    [Test]
+    public void Previous_year_clamps_when_local_midnight_precedes_the_UTC_epoch()
+    {
+        var value = new DateTimeOffset(2, 6, 1, 12, 0, 0, TimeSpan.FromHours(1));
+        value.ToStartOfPreviousYear().Should().Be(DateTimeOffset.MinValue);
+
+        var west = value.ToOffset(TimeSpan.FromHours(-1));
+        DateTimeOffset result = west.ToStartOfPreviousYear();
+        result.Ticks.Should().Be(0);
+        result.Offset.Should().Be(west.Offset);
+    }
 }

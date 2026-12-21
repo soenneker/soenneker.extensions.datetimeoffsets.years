@@ -56,7 +56,7 @@ public static class DateTimeOffsetsYearsExtension
     public static DateTimeOffset ToEndOfYear(this DateTimeOffset dateTimeOffset)
     {
         DateTimeOffset start = dateTimeOffset.ToStartOfYear();
-        DateTimeOffset nextStart = SafeAddYears(start, 1, DateTimeOffset.MaxValue);
+        DateTimeOffset nextStart = ShiftYearStart(start, 1, DateTimeOffset.MaxValue);
         return SafeAddTicksPreserveOffset(nextStart, -_oneTick, DateTimeOffset.MaxValue);
     }
 
@@ -74,7 +74,7 @@ public static class DateTimeOffsetsYearsExtension
     public static DateTimeOffset ToStartOfNextYear(this DateTimeOffset dateTimeOffset)
     {
         DateTimeOffset start = dateTimeOffset.ToStartOfYear();
-        return SafeAddYears(start, 1, DateTimeOffset.MaxValue);
+        return ShiftYearStart(start, 1, DateTimeOffset.MaxValue);
     }
 
     /// <summary>
@@ -91,7 +91,7 @@ public static class DateTimeOffsetsYearsExtension
     public static DateTimeOffset ToStartOfPreviousYear(this DateTimeOffset dateTimeOffset)
     {
         DateTimeOffset start = dateTimeOffset.ToStartOfYear();
-        return SafeAddYears(start, -1, DateTimeOffset.MinValue);
+        return ShiftYearStart(start, -1, DateTimeOffset.MinValue);
     }
 
     /// <summary>
@@ -127,7 +127,7 @@ public static class DateTimeOffsetsYearsExtension
     public static DateTimeOffset ToEndOfNextYear(this DateTimeOffset dateTimeOffset)
     {
         DateTimeOffset start = dateTimeOffset.ToStartOfYear();
-        DateTimeOffset afterNextStart = SafeAddYears(start, 2, DateTimeOffset.MaxValue);
+        DateTimeOffset afterNextStart = ShiftYearStart(start, 2, DateTimeOffset.MaxValue);
         return SafeAddTicksPreserveOffset(afterNextStart, -_oneTick, DateTimeOffset.MaxValue);
     }
 
@@ -268,23 +268,17 @@ public static class DateTimeOffsetsYearsExtension
     }
 
     /// <summary>
-    /// Adds years with a fallback for overflow/underflow.
+    /// Shifts a January 1 midnight boundary, returning the fallback if the target is outside the representable range.
     /// </summary>
-    /// <remarks>
-    /// <see cref="DateTimeOffset.AddYears(int)"/> performs calendar-correct math (leap days, etc.),
-    /// so we keep it and only pay exception cost in extremely rare boundary cases.
-    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static DateTimeOffset SafeAddYears(DateTimeOffset value, int years, DateTimeOffset fallback)
+    private static DateTimeOffset ShiftYearStart(DateTimeOffset value, int years, DateTimeOffset fallback)
     {
-        try
-        {
-            return value.AddYears(years);
-        }
-        catch (ArgumentOutOfRangeException)
-        {
+        int year = value.Year + years;
+        // Local midnight on January 1 of year 1 can precede the UTC epoch.
+        if (year is < 1 or > 9999 || (year == 1 && value.Offset > TimeSpan.Zero))
             return fallback;
-        }
+
+        return new DateTimeOffset(year, 1, 1, 0, 0, 0, value.Offset);
     }
 
     /// <summary>
