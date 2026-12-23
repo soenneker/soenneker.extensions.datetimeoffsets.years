@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics.Contracts;
 using System.Runtime.CompilerServices;
+using Soenneker.Extensions.TimeZoneInfos;
 
 namespace Soenneker.Extensions.DateTimeOffsets.Years;
 
@@ -318,7 +319,7 @@ public static class DateTimeOffsetsYearsExtension
         if (ReferenceEquals(_lastBoundary.Zone, tz) && _lastBoundary.Local == localBoundary)
             return _lastBoundary.Utc;
 
-        DateTime resolved = ResolveUncached(localBoundary, tz);
+        DateTime resolved = tz.ResolveLocalBoundaryToUtc(localBoundary);
         _lastBoundary = (tz, localBoundary, resolved);
         return resolved;
     }
@@ -326,20 +327,4 @@ public static class DateTimeOffsetsYearsExtension
     // Only the most recent successful conversion is retained on each thread.
     [System.ThreadStatic]
     private static (TimeZoneInfo? Zone, DateTime Local, DateTime Utc) _lastBoundary;
-
-    private static DateTime ResolveUncached(DateTime localBoundary, TimeZoneInfo tz)
-    {
-        // Extremely rare for a year boundary, but possible for custom zones:
-        // If invalid (gap), move forward to first valid minute.
-        while (tz.IsInvalidTime(localBoundary))
-            localBoundary = localBoundary.AddMinutes(1);
-
-        if (!tz.IsAmbiguousTime(localBoundary))
-            return TimeZoneInfo.ConvertTimeToUtc(localBoundary, tz);
-
-        // The larger offset selects the earlier occurrence. Clamp at the first representable UTC tick.
-        TimeSpan[] offsets = tz.GetAmbiguousTimeOffsets(localBoundary);
-        long ticks = localBoundary.Ticks - Math.Max(offsets[0].Ticks, offsets[1].Ticks);
-        return new DateTime(Math.Max(0L, ticks), DateTimeKind.Utc);
-    }
 }
